@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>HEAD SENSI - Painel Flutuante</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            min-height: 100vh;
+            background: transparent;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* Ícone flutuante minimizado (soldado) */
+        .soldier-icon {
+            position: fixed;
+            width: 65px;
+            height: 65px;
+            background: linear-gradient(145deg, #1a1a1a, #0a0a0a);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 9999;
+            bottom: 30px;
+            right: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.6), 0 0 0 3px #333;
+            transition: all 0.2s ease;
+            border: 2px solid #ff0000;
+        }
+
+        .soldier-icon:active {
+            transform: scale(0.95);
+        }
+
+        .soldier-emoji {
+            font-size: 38px;
+            filter: drop-shadow(0 0 3px red);
+        }
+
+        /* Painel principal */
+        .floating-panel {
+            position: fixed;
+            width: 340px;
+            background: linear-gradient(145deg, #0f0f1a, #05050a);
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8), 0 0 0 2px rgba(255,0,0,0.3);
+            z-index: 10000;
+            display: none;
+            border: 1px solid #ff0000;
+            backdrop-filter: blur(5px);
+        }
+
+        .floating-panel.active {
+            display: block;
+        }
+
+        /* Cabeçalho arrastável */
+        .panel-header {
+            background: linear-gradient(90deg, #8B0000, #ff0000);
+            padding: 12px 15px;
+            border-radius: 20px 20px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: grab;
+            border-bottom: 2px solid #ff4444;
+        }
+
+        .panel-header:active {
+            cursor: grabbing;
+        }
+
+        .panel-header h2 {
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .panel-header h2 span {
+            font-size: 9px;
+            color: #ffcccc;
+        }
+
+        .close-panel {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 22px;
+            cursor: pointer;
+            padding: 0 8px;
+            font-weight: bold;
+        }
+
+        .close-panel:hover {
+            color: #000;
+        }
+
+        /* Conteúdo com scroll */
+        .panel-content {
+            padding: 15px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .section {
+            background: rgba(25, 25, 40, 0.9);
+            border-radius: 12px;
+            margin-bottom: 12px;
+            padding: 12px;
+            border-left: 4px solid #ff0000;
+        }
+
+        .section-title {
+            color: #ff5555;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .toggle-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .toggle-label {
+            color: #eee;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .toggle-label small {
+            color: #888;
+            font-size: 9px;
+        }
+
+        /* Switch ON/OFF */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #2c2c3a;
+            transition: 0.3s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #ff0000;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(24px);
+        }
+
+        /* Range slider */
+        .range-item {
+            margin-bottom: 12px;
+        }
+
+        .range-label {
+            display: flex;
+            justify-content: space-between;
+            color: #ccc;
+            font-size: 11px;
+            margin-bottom: 5px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 4px;
+            -webkit-appearance: none;
+            background: #2c2c3a;
+            border-radius: 5px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #ff0000;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 5px red;
+        }
+
+        .btn-apply {
+            background: linear-gradient(90deg, #cc0000, #8B0000);
+            color: white;
+            border: none;
+            padding: 8px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 8px;
+        }
+
+        .status-text {
+            font-size: 10px;
+            color: #0f0;
+            text-align: center;
+            margin-top: 8px;
+            font-family: monospace;
+        }
+
+        .watermark {
+            font-size: 8px;
+            color: #555;
+            text-align: center;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Ícone do soldado -->
+<div class="soldier-icon" id="soldierIcon">
+    <span class="soldier-emoji">🎖️⚡</span>
+</div>
+
+<!-- Painel flutuante -->
+<div class="floating-panel" id="floatingPanel">
+    <div class="panel-header" id="panelHeader">
+        <h2>HEAD SENSI <span>v4.0</span></h2>
+        <button class="close-panel" id="closePanelBtn">✕</button>
+    </div>
+    <div class="panel-content">
+        
+        <!-- AIMBOT SECTION -->
+        <div class="section">
+            <div class="section-title">🎯 AIMBOT</div>
+            <div class="toggle-item">
+                <span class="toggle-label">Aimbot <small>(ATIVAR)</small></span>
+                <label class="switch">
+                    <input type="checkbox" id="aimbotToggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="range-item">
+                <div class="range-label">
+                    <span>AIM FOV (campo de mira)</span>
+                    <span id="fovValue">120°</span>
+                </div>
+                <input type="range" id="aimFov" min="30" max="360" value="120" step="5">
+            </div>
+            <div class="toggle-item">
+                <span class="toggle-label">AimLock <small>(trava no alvo)</small></span>
+                <label class="switch">
+                    <input type="checkbox" id="aimlockToggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div id="aimbotStatus" class="status-text">⚪ Aimbot: DESATIVADO</div>
+        </div>
+
+        <!-- ANTI RECOIL SECTION -->
+        <div class="section">
+            <div class="section-title">🔫 ANTI RECOIL</div>
+            <div class="toggle-item">
+                <span class="toggle-label">Anti Recoil <small>(reduz subida)</small></span>
+                <label class="switch">
+                    <input type="checkbox" id="antiRecoilToggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="range-item">
+                <div class="range-label">
+                    <span>Força do compensador</span>
+                    <span id="recoilValue">50%</span>
+                </div>
+                <input type="range" id="recoilStrength" min="0" max="100" value="50">
+            </div>
+            <div class="toggle-item">
+                <span class="toggle-label">Anti Tremideira <small>(estabiliza)</small></span>
+                <label class="switch">
+                    <input type="checkbox" id="antiShakeToggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div id="recoilStatus" class="status-text">⚪ Anti Recoil: DESATIVADO</div>
+        </div>
+
+        <!-- PERFORMANCE -->
+        <div class="section">
+            <div class="section-title">⚡ BOOST + FPS</div>
+            <div class="toggle-item">
+                <span class="toggle-label">Alta Performance</span>
+                <label class="switch">
+                    <input type="checkbox" id="highPerfToggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="toggle-item">
+                <span class="toggle-label">Economia de Bateria</span>
+                <label class="switch">
+                    <input type="checkbox" id="batterySaverToggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <button class="btn-apply" id="boostFpsBtn">🚀 APLICAR BOOST FPS</button>
+            <div class="toggle-item">
+                <span class="toggle-label">Métrica FPS</span>
+                <label class="switch">
+                    <input type="checkbox" id="fpsMeterToggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div id="fpsDisplay" class="status-text" style="display:none">📊 FPS: --</div>
+        </div>
+
+        <!-- UTILITÁRIOS -->
+        <div class="section">
+            <div class="section-title">🛠 UTILITÁRIOS</div>
+            <div class="toggle-item">
+                <span class="toggle-label">Não Perturbe</span>
+                <label class="switch">
+                    <input type="checkbox" id="dndToggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <button class="btn-apply" id="clearCacheBtn">🗑️ ESVAZIAR CACHE</button>
+        </div>
+
+        <div class="watermark">
+            HEAD SENSI • Painel de Auxílio • Configurações avançadas
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==================== CONTROLE DO PAINEL FLUTUANTE ====================
+    const soldierIcon = document.getElementById('soldierIcon');
+    const floatingPanel = document.getElementById('floatingPanel');
+    const closePanelBtn = document.getElementById('closePanelBtn');
+    const panelHeader = document.getElementById('panelHeader');
+
+    // Abrir painel
+    soldierIcon.addEventListener('click', () => {
+        floatingPanel.classList.add('active');
+        soldierIcon.style.display = 'none';
+    });
+
+    // Fechar painel
+    closePanelBtn.addEventListener('click', () => {
+        floatingPanel.classList.remove('active');
+        soldierIcon.style.display = 'flex';
+    });
+
+    // ==================== FUNÇÃO ARRASTAR (CORRIGIDA) ====================
+    let isDragging = false;
+    let dragStartX, dragStartY;
+    let panelLeft, panelTop;
+
+    panelHeader.addEventListener('mousedown', (e) => {
+        if (e.target === closePanelBtn || closePanelBtn.contains(e.target)) return;
+        isDragging = true;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        panelLeft = floatingPanel.offsetLeft;
+        panelTop = floatingPanel.offsetTop;
+        floatingPanel.style.cursor = 'grabbing';
+        e.preventDefault();
+    });
+
+    document.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        
+        let deltaX = e.clientX - dragStartX;
+        let deltaY = e.clientY - dragStartY;
+        
+        let newLeft = panelLeft + deltaX;
+        let newTop = panelTop + deltaY;
+        
+        // Limites da tela
+        newLeft = Math.max(0, Math.min(newLeft, window.innerWidth - floatingPanel.offsetWidth));
+        newTop = Math.max(0, Math.min(newTop, window.innerHeight - floatingPanel.offsetHeight));
+        
+        floatingPanel.style.left = newLeft + 'px';
+        floatingPanel.style.top = newTop + 'px';
+        floatingPanel.style.transform = 'none';
+    });
+
+    document.addEventListener('mouseup', () => {
+        if (isDragging) {
+            isDragging = false;
+            floatingPanel.style.cursor = '';
+        }
+    });
+
+    // Posição inicial centralizada
+    floatingPanel.style.left = '50%';
+    floatingPanel.style.top = '50%';
+    floatingPanel.style.transform = 'translate(-50%, -50%)';
+
+    // ==================== FUNÇÕES DO PAINEL ====================
+    
+    // Aimbot
+    const aimbotToggle = document.getElementById('aimbotToggle');
+    const aimFov = document.getElementById('aimFov');
+    const fovValue = document.getElementById('fovValue');
+    const aimlockToggle = document.getElementById('aimlockToggle');
+    const aimbotStatus = document.getElementById('aimbotStatus');
+
+    aimFov.addEventListener('input', () => {
+        fovValue.textContent = aimFov.value + '°';
+        if (aimbotToggle.checked) {
+            aimbotStatus.innerHTML = `✅ Aimbot ATIVO | FOV: ${aimFov.value}°`;
+        }
+    });
+
+    aimbotToggle.addEventListener('change', (e) => {
+        if (e.target.checked) {
+            let lockStatus = aimlockToggle.checked ? ' | AimLock: ON' : '';
+            aimbotStatus.innerHTML = `✅ Aimbot ATIVO | FOV: ${aimFov.value}°${lockStatus}`;
+            aimbotStatus.style.color = '#0f0';
+        } else {
+            aimbotStatus.innerHTML = `⚪ Aimbot: DESATIVADO`;
+            aimbotStatus.style.color = '#0f0';
+        }
+    });
+
+    aimlockToggle.addEventListener('change', (e) => {
+        if (aimbotToggle.checked && e.target.checked) {
+            aimbotStatus.innerHTML = `✅ Aimbot ATIVO | FOV: ${aimFov.value}° | AimLock: ON`;
+        } else if (aimbotToggle.checked && !e.target.checked) {
+            aimbotStatus.innerHTML = `✅ Aimbot ATIVO | FOV: ${aimFov.value}° | AimLock: OFF`;
+        }
+    });
+
+    // Anti Recoil
+    const antiRecoilToggle = document.getElementById('antiRecoilToggle');
+    const recoilStrength = document.getElementById('recoilStrength');
+    const recoilValue = document.getElementById('recoilValue');
+    const antiShakeToggle = document.getElementById('antiShakeToggle');
+    const recoilStatus = document.getElementById('recoilStatus');
+
+    recoilStrength.addEventListener('input', () => {
+        recoilValue.textContent = recoilStrength.value + '%';
+        if (antiRecoilToggle.checked) {
+            recoilStatus.innerHTML = `✅ Anti Recoil ATIVO | Força: ${recoilStrength.value}%`;
+        }
+    });
+
+    antiRecoilToggle.addEventListener('change', (e) => {
+        if (e.target.checked) {
+            let shakeStatus = antiShakeToggle.checked ? ' | Anti Tremor: ON' : '';
+            recoilStatus.innerHTML = `✅ Anti Recoil ATIVO | Força: ${recoilStrength.value}%${shakeStatus}`;
+            recoilStatus.style.color = '#0f0';
+        } else {
+            recoilStatus.innerHTML = `⚪ Anti Recoil: DESATIVADO`;
+            recoilStatus.style.color = '#0f0';
+        }
+    });
+
+    antiShakeToggle.addEventListener('change', (e) => {
+        if (antiRecoilToggle.checked && e.target.checked) {
+            recoilStatus.innerHTML = `✅ Anti Recoil ATIVO | Força: ${recoilStrength.value}% | Anti Tremor: ON`;
+        } else if (antiRecoilToggle.checked && !e.target.checked) {
+            recoilStatus.innerHTML = `✅ Anti Recoil ATIVO | Força: ${recoilStrength.value}% | Anti Tremor: OFF`;
+        }
+    });
+
+    // Performance
+    const highPerfToggle = document.getElementById('highPerfToggle');
+    const batterySaverToggle = document.getElementById('batterySaverToggle');
+    const boostFpsBtn = document.getElementById('boostFpsBtn');
+    
+    highPerfToggle.addEventListener('change', (e) => {
+        if (e.target.checked && batterySaverToggle.checked) {
+            batterySaverToggle.checked = false;
+        }
+    });
+    
+    batterySaverToggle.addEventListener('change', (e) => {
+        if (e.target.checked && highPerfToggle.checked) {
+            highPerfToggle.checked = false;
+        }
+    });
+    
+    boostFpsBtn.addEventListener('click', () => {
+        alert("🚀 Boost FPS aplicado! (Otimização de memória)");
+    });
+    
+    // FPS Meter
+    const fpsMeterToggle = document.getElementById('fpsMeterToggle');
+    const fpsDisplay = document.getElementById('fpsDisplay');
+    let fpsRunning = false;
+    let frameCount = 0;
+    let lastTime = performance.now();
+    
+    function updateFPS() {
+        if (!fpsMeterToggle.checked || !fpsRunning) return;
+        frameCount++;
+        const now = performance.now();
+        if (now - lastTime >= 1000) {
+            fpsDisplay.innerHTML = `📊 FPS: ${Math.min(Math.round(frameCount), 144)}`;
+            frameCount = 0;
+            lastTime = now;
+        }
+        requestAnimationFrame(updateFPS);
+    }
+    
+    fpsMeterToggle.addEventListener('change', (e) => {
+        if (e.target.checked) {
+            fpsDisplay.style.display = 'block';
+            fpsRunning = true;
+            frameCount = 0;
+            lastTime = performance.now();
+            updateFPS();
+        } else {
+            fpsRunning = false;
+            fpsDisplay.style.display = 'none';
+        }
+    });
+    
+    // Utilitários
+    const dndToggle = document.getElementById('dndToggle');
+    dndToggle.addEventListener('change', (e) => {
+        console.log(`Não Perturbe: ${e.target.checked ? 'ON' : 'OFF'}`);
+    });
+    
+    const clearCacheBtn = document.getElementById('clearCacheBtn');
+    clearCacheBtn.addEventListener('click', () => {
+        alert("🗑️ Cache limpo com sucesso!");
+    });
+    
+    // Status iniciais
+    aimbotStatus.innerHTML = "⚪ Aimbot: DESATIVADO";
+    recoilStatus.innerHTML = "⚪ Anti Recoil: DESATIVADO";
+    
+    console.log("🔥 PAINEL HEAD SENSI CARREGADO - Modo arrastável ATIVO");
+</script>
+</body>
+</html>
